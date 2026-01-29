@@ -1,66 +1,62 @@
-import { DurableObject } from "cloudflare:workers";
-
-const API = "https://api.streamable.com/videos/";
-
-/**
- * Welcome to Cloudflare Workers! This is your first Durable Objects application.
- *
- * - Run `npm run dev` in your terminal to start a development server
- * - Open a browser tab at http://localhost:8787/ to see your Durable Object in action
- * - Run `npm run deploy` to publish your application
- *
- * Bind resources to your worker in `wrangler.jsonc`. After adding bindings, a type definition for the
- * `Env` object can be regenerated with `npm run cf-typegen`.
- *
- * Learn more at https://developers.cloudflare.com/durable-objects
- */
-
-/** A Durable Object's behavior is defined in an exported Javascript class */
-export class MyDurableObject extends DurableObject<Env> {
-	/**
-	 * The constructor is invoked once upon creation of the Durable Object, i.e. the first call to
-	 * 	`DurableObjectStub::get` for a given identifier (no-op constructors can be omitted)
-	 *
-	 * @param ctx - The interface for interacting with Durable Object state
-	 * @param env - The interface to reference bindings declared in wrangler.jsonc
-	 */
-	constructor(ctx: DurableObjectState, env: Env) {
-		super(ctx, env);
-	}
-
-	/**
-	 * The Durable Object exposes an RPC method sayHello which will be invoked when a Durable
-	 *  Object instance receives a request from a Worker via the same method invocation on the stub
-	 *
-	 * @param name - The name provided to a Durable Object instance from a Worker
-	 * @returns The greeting to be sent back to the Worker
-	 */
-	async sayHello(name: string): Promise<string> {
-		return `Hello, ${name}!`;
-	}
-}
+const API = 'https://api.streamable.com/';
 
 export default {
-	/**
-	 * This is the standard fetch handler for a Cloudflare Worker
-	 *
-	 * @param request - The request submitted to the Worker from the client
-	 * @param env - The interface to reference bindings declared in wrangler.jsonc
-	 * @param ctx - The execution context of the Worker
-	 * @returns The response to be sent back to the client
-	 */
 	async fetch(request, env, ctx): Promise<Response> {
-		// Create a stub to open a communication channel with the Durable Object
-		// instance named "foo".
-		//
-		// Requests from all Workers to the Durable Object instance named "foo"
-		// will go to a single remote Durable Object instance.
-		const stub = env.MY_DURABLE_OBJECT.getByName("foo");
+		const url = new URL(request.url);
+		const id = url.pathname.slice(1);
 
-		// Call the `sayHello()` RPC method on the stub to invoke the method on
-		// the remote Durable Object instance.
-		const greeting = await stub.sayHello("world");
+		if (!id) return new Response('missing id', { status: 400 });
 
-		return new Response(greeting);
+		const cacheKey = new Request(url.toString(), request);
+		const cache = caches.default;
+
+		let response = await cache.match(cacheKey);
+
+		if (!response) {
+			console.log(`cache miss for ${id}`);
+			const videoResponse = await fetch(`${API}/videos/${id}`);
+			const data: any = await videoResponse.json();
+
+			const html = `
+		    <!DOCTYPE html>
+		    <html lang="en">
+		    <head>
+		        <meta charset="UTF-8">
+		        <title>FixStreamable by tezos</title>
+				<meta property="theme-color" content="#6363ff"/>
+		        <meta property="og:type" content="video.other">
+		        <meta property="og:url" content="${data.files.mp4.url}">
+		        <meta property="og:video" content="${data.files.mp4.url}">
+		        <meta property="og:video:url" content="${data.files.mp4.url}">
+		        <meta property="og:video:secure_url" content="${data.files.mp4.url}">
+		        <meta property="og:video:type" content="video/mp4">
+
+		        <meta property="og:video:width" content="${data.files.mp4.width}">
+		        <meta property="og:video:height" content="${data.files.mp4.height}">
+
+				<!--yes, im so shameless that im gonna mark this.-->
+				<meta property="og:site_name" content="FixStreamable - tezos">
+		        <meta property="og:title" content="${data.title} - FixStreamable">
+		        <meta property="og:description" content="">
+		    </head>
+		    <body>
+		        <p>redirecting...</p>
+		        <script>window.location.href = "${data.files.mp4.url}";</script>
+		    </body>
+		    </html>
+		    `;
+
+			response = new Response(html, {
+				headers: {
+					'Cache-Control': 'public, max-age=60, s-maxage=60',
+					'content-type': 'text/html;charset=UTF-8',
+				},
+			});
+			ctx.waitUntil(cache.put(cacheKey, response.clone()));
+		} else {
+			console.log(`cache hit for ${id}`);
+		}
+
+		return response;
 	},
 } satisfies ExportedHandler<Env>;

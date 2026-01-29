@@ -11,5 +11,9 @@
 	"devDependencies": {
 		"typescript": "^5.5.2",
 		"wrangler": "^4.61.1"
+	},
+	"dependencies": {
+		"css-select": "^6.0.0",
+		"htmlparser2": "^10.1.0"
 	}
 }
