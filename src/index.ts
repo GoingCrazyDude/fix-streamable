@@ -35,19 +35,16 @@ export default {
 		        <meta property="og:video:height" content="${data.files.mp4.height}">
 
 				<!--yes, im so shameless that im gonna mark this.-->
+				<meta property="og:title" content="${data.title} - FixStreamable">
 				<meta property="og:site_name" content="FixStreamable - tezos">
-		        <meta property="og:title" content="${data.title} - FixStreamable">
-		        <meta property="og:description" content="">
+				<link href="https://raw.githubusercontent.com/GoingCrazyDude/fix-streamable/main/assets/favicon.svg" sizes="svgxsvg" rel="icon" type="image/svg+xml">
 				<link href="https://raw.githubusercontent.com/GoingCrazyDude/fix-streamable/main/assets/favicon16.png" sizes="16x16" rel="icon" type="image/png">
 				<link href="https://raw.githubusercontent.com/GoingCrazyDude/fix-streamable/main/assets/favicon24.png" sizes="24x24" rel="icon" type="image/png">
 				<link href="https://raw.githubusercontent.com/GoingCrazyDude/fix-streamable/main/assets/favicon32.png" sizes="32x32" rel="icon" type="image/png">
 				<link href="https://raw.githubusercontent.com/GoingCrazyDude/fix-streamable/main/assets/favicon48.png" sizes="48x48" rel="icon" type="image/png">
 				<link href="https://raw.githubusercontent.com/GoingCrazyDude/fix-streamable/main/assets/favicon.png" sizes="64x64" rel="icon" type="image/png">
 		    </head>
-		    <body>
-		        <p>redirecting...</p>
-		        <script>window.location.href = "${data.files.mp4.url}";</script>
-		    </body>
+		    <body></body>
 		    </html>
 		    `;
 
